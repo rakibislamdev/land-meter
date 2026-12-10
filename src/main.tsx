@@ -1,0 +1,12 @@
+import { createRoot } from "react-dom/client";
+import "@fontsource/hind-siliguri/bengali-400.css";
+import "@fontsource/hind-siliguri/bengali-500.css";
+import "@fontsource/hind-siliguri/bengali-600.css";
+import "@fontsource/hind-siliguri/bengali-700.css";
+import "@fontsource/hind-siliguri/latin-400.css";
+import "@fontsource/hind-siliguri/latin-500.css";
+import "@fontsource/hind-siliguri/latin-600.css";
+import "@fontsource/hind-siliguri/latin-700.css";
+import App from "./App";
+import "./styles.css";
+createRoot(document.getElementById("root")!).render(<App />);

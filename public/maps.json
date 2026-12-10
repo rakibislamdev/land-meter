@@ -1,0 +1,20 @@
+[
+  {
+    "id": "baghani-1",
+    "name": "Baghani Sheet 1 (JL 14)",
+    "width": 9354,
+    "height": 13244,
+    "maxZoom": 6,
+    "ppi": 400.0,
+    "feetPerInch": 330.0
+  },
+  {
+    "id": "baghani-2",
+    "name": "Baghani Sheet 2 (JL 14)",
+    "width": 9354,
+    "height": 13244,
+    "maxZoom": 6,
+    "ppi": 400.0,
+    "feetPerInch": 330.0
+  }
+]

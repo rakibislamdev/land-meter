@@ -1,0 +1,71 @@
+# ───────────── Dependencies ─────────────
+node_modules/
+.pnpm-store/
+.yarn/
+
+# ───────────── Build output ─────────────
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# ───────────── Runtime data (PRIVATE – never commit) ─────────────
+# user accounts (password hashes), dags, saved plots, JWT secret
+data/
+!data/.gitkeep
+
+# ───────────── Environment & secrets ─────────────
+.env
+.env.*
+!.env.example
+secret.txt
+*.pem
+*.key
+
+# ───────────── Logs ─────────────
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ───────────── Source scans (large, ~6 MB each) ─────────────
+# Keep original mouja PDFs/scans out of git; tiles are generated from them.
+*.pdf
+preprocess/tmp/
+preprocess/*.jpg
+preprocess/*.png
+
+# ───────────── Generated map tiles ─────────────
+# ~16 MB per sheet. Uncomment the next line if you'd rather regenerate
+# tiles with preprocess/make_tiles.py than commit them (then keep maps.json).
+# public/maps/*/
+
+# ───────────── Python ─────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ───────────── Testing / coverage ─────────────
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# ───────────── Editors & IDEs ─────────────
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.suo
+*.code-workspace
+
+# ───────────── OS junk ─────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
