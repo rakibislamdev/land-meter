@@ -31,3 +31,11 @@ python preprocess\make_tiles.py --pdf .\new.pdf --id mouja-3 --name "Mouja 3" --
 ## নোট
 - কাঠা/বিঘা conversion `src/units.ts` এ (কাঠা=720, বিঘা=14400 sq ft) — এলাকাভেদে বদলান।
 - ফলাফল আনুমানিক; আইনি কাজে সার্ভেয়ারের মাপ চূড়ান্ত।
+
+## ☁️ Vercel deploy (backend = serverless + MongoDB Atlas)
+Vercel-এ `data\db.json` চলে না, তাই MongoDB লাগে।
+1. **MongoDB Atlas** (free M0) → Database User বানান → *Network Access → Allow 0.0.0.0/0* → connection string কপি
+2. **Vercel → Project → Settings → Environment Variables** এ দিন: `MONGODB_URI`, `MONGODB_DB` (landmap), `JWT_SECRET` (লম্বা random string)
+3. Redeploy। চেক: `https://your-app.vercel.app/api/health` → `{"ok":true,"backend":"mongo"}`
+
+Local-এ `.env` না থাকলে `data\db.json` ব্যবহার হয়; Atlas দিয়ে চালাতে `.env.example` কপি করে `.env` বানান।
