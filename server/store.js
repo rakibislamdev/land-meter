@@ -12,15 +12,21 @@ function mongoStore() {
   let clientP, idxP;
   const getDb = async () => {
     const { MongoClient } = await import("mongodb");
-    clientP ||= new MongoClient(URI, { maxPoolSize: 5, serverSelectionTimeoutMS: 8000 }).connect();
+    if (!clientP) {
+      clientP = new MongoClient(URI, { maxPoolSize: 5, serverSelectionTimeoutMS: 8000 })
+        .connect()
+        .catch((e) => { clientP = null; idxP = null; throw e; });
+    }
     const d = (await clientP).db(process.env.MONGODB_DB || "landmap");
-    idxP ||= Promise.all([
-      d.collection("users").createIndex({ username: 1 }, { unique: true }),
-      d.collection("users").createIndex({ id: 1 }, { unique: true }),
-      d.collection("dags").createIndex({ mapId: 1, id: 1 }),
-      d.collection("dags").createIndex({ dag: 1 }),
-      d.collection("plots").createIndex({ userId: 1 }),
-    ]);
+    if (!idxP) {
+      idxP = Promise.all([
+        d.collection("users").createIndex({ username: 1 }, { unique: true }),
+        d.collection("users").createIndex({ id: 1 }, { unique: true }),
+        d.collection("dags").createIndex({ mapId: 1, id: 1 }),
+        d.collection("dags").createIndex({ dag: 1 }),
+        d.collection("plots").createIndex({ userId: 1 }),
+      ]).catch((e) => { idxP = null; throw e; });
+    }
     await idxP;
     return d;
   };
@@ -36,7 +42,10 @@ function mongoStore() {
     updDag: async (m, id, set) => { const r = await (await getDb()).collection("dags").findOneAndUpdate({ mapId: m, id }, { $set: set }, { returnDocument: "after", ...NO_ID }); return r ? strip(r) : null; },
     delDag: async (m, id) => { await (await getDb()).collection("dags").deleteOne({ mapId: m, id }); },
     search: async (q) => {
-      const d = await getDb(); const hits = await d.collection("dags").find({ dag: q }, NO_ID).toArray();
+      const d = await getDb();
+      const esc = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const hits = await d.collection("dags").find({ dag: { $regex: esc, $options: "i" } }, NO_ID).limit(60).toArray();
+      hits.sort((a, b) => (a.dag === q ? -1 : b.dag === q ? 1 : a.dag.localeCompare(b.dag, undefined, { numeric: true })));
       const cals = Object.fromEntries((await d.collection("cal").find({ _id: { $in: [...new Set(hits.map((h) => h.mapId))] } }).toArray()).map((c) => [c._id, c.v]));
       return hits.map((h) => ({ ...h, cal: cals[h.mapId] ?? null }));
     },
@@ -65,7 +74,10 @@ function fileStore() {
     getDag: async (m, id) => (db.dags[m] || []).find((d) => d.id === id) || null,
     updDag: async (m, id, set) => { const d = (db.dags[m] || []).find((x) => x.id === id); if (!d) return null; Object.assign(d, set); save(); return d; },
     delDag: async (m, id) => { db.dags[m] = (db.dags[m] || []).filter((d) => d.id !== id); save(); },
-    search: async (q) => Object.entries(db.dags).flatMap(([mapId, l]) => l.filter((d) => d.dag === q).map((d) => ({ mapId, cal: db.cal[mapId] ?? null, ...d }))),
+    search: async (q) => Object.entries(db.dags)
+      .flatMap(([mapId, l]) => l.filter((d) => d.dag.includes(q)).map((d) => ({ mapId, cal: db.cal[mapId] ?? null, ...d })))
+      .sort((a, b) => (a.dag === q ? -1 : b.dag === q ? 1 : a.dag.localeCompare(b.dag, undefined, { numeric: true })))
+      .slice(0, 60),
     getCal: async (m) => db.cal[m] ?? null,
     setCal: async (m, v) => { if (v === null) delete db.cal[m]; else db.cal[m] = v; save(); },
     listPlots: async (userId) => db.plots.filter((p) => p.userId === userId),

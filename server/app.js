@@ -24,7 +24,13 @@ const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(
 const pub = (u) => ({ id: u.id, username: u.username, name: u.name, role: u.role });
 const sign = (u) => jwt.sign({ id: u.id }, secret(), { expiresIn: "30d" });
 const validPts = (p) => Array.isArray(p) && p.length >= 3 && p.length <= 3000 && p.every((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite));
-const cleanDag = (s) => String(s ?? "").trim().replace(/\s+/g, "").slice(0, 30);
+const BN = "০১২৩৪৫৬৭৮৯";
+const cleanDag = (s) =>
+  String(s ?? "")
+    .trim()
+    .replace(/[০-৯]/g, (d) => String(BN.indexOf(d)))
+    .replace(/\s+/g, "")
+    .slice(0, 30);
 
 app.use(h(async (req, _res, next) => {
   const t = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";

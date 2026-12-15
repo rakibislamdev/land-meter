@@ -6,3 +6,12 @@ export interface Measure { id: string; kind: "poly" | "line"; pts: Pt[]; name?: 
 export interface Plot { id: string; mapId: string; name: string; pts: Pt[]; createdAt: number; }
 export interface SearchHit extends Dag { mapId: string; cal: number | null; }
 export type Tool = "none" | "poly" | "rect" | "dag" | "cal" | "dist";
+export interface DigitalPlot { id: number; pts: Pt[]; cx: number; cy: number; areaPx: number; }
+export interface DigitalMapData {
+  mapId: string;
+  generatedAt: number;
+  plotCount: number;
+  totalAreaPx: number;
+  bounds: [number, number, number, number];
+  plots: DigitalPlot[];
+}

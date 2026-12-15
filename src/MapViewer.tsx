@@ -3,13 +3,16 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
+import { analyzePolygon } from "./geometry";
 import { Dag, MapInfo, Pt, Tool } from "./types";
+import { lenCompact } from "./units";
 
 export interface MeasureView { id: string; kind: "poly" | "line"; pts: Pt[]; label: string; }
 interface Props {
   info: MapInfo; tool: Tool; dags: Dag[]; measures: MeasureView[];
+  ftPerPx: number; selectedPts?: Pt[];
   highlightId: string | null; editId: string | null; focus: { key: number; pts: Pt[] | null };
-  onShape: (pts: Pt[]) => void; onTwoPts: (a: Pt, b: Pt) => void; onPick: (id: string) => void; onEdit: (id: string, pts: Pt[]) => void;
+  onShape: (pts: Pt[]) => void; onTwoPts: (a: Pt, b: Pt) => void; onPick: (id: string) => void; onPickMeasure?: (id: string) => void; onEdit: (id: string, pts: Pt[]) => void;
 }
 
 export default function MapViewer(p: Props) {
@@ -17,6 +20,7 @@ export default function MapViewer(p: Props) {
   const mapRef = useRef<L.Map | null>(null);
   const dagLayer = useRef(L.layerGroup());
   const msLayer = useRef(L.layerGroup());
+  const sideLayer = useRef(L.layerGroup());
   const cb = useRef(p); cb.current = p;
   const S = 2 ** p.info.maxZoom;
   const toLL = (q: Pt) => L.latLng(-q[1] / S, q[0] / S);
@@ -29,7 +33,7 @@ export default function MapViewer(p: Props) {
     const bounds = L.latLngBounds(toLL([0, height]), toLL([width, 0]));
     L.tileLayer(`${import.meta.env.BASE_URL}maps/${id}/{z}/{x}/{y}.jpg`, { tileSize: 256, noWrap: true, bounds, minNativeZoom: 0, maxNativeZoom: maxZoom, maxZoom: maxZoom + 2 }).addTo(m);
     m.fitBounds(bounds); m.setMaxBounds(bounds.pad(0.3));
-    dagLayer.current.addTo(m); msLayer.current.addTo(m);
+    dagLayer.current.addTo(m); msLayer.current.addTo(m); sideLayer.current.addTo(m);
     m.pm.setGlobalOptions({ snappable: false, allowSelfIntersection: true, pathOptions: { color: "#e11d48" }, templineStyle: { color: "#e11d48" }, hintlineStyle: { color: "#e11d48", dashArray: [5, 5] } } as any);
     m.on("pm:create" as any, (e: any) => {
       const ll = e.layer.getLatLngs()[0] as L.LatLng[];
@@ -37,7 +41,7 @@ export default function MapViewer(p: Props) {
       cb.current.onShape(ll.map(fromLL));
     });
     mapRef.current = m;
-    return () => { m.remove(); mapRef.current = null; dagLayer.current.clearLayers(); msLayer.current.clearLayers(); };
+    return () => { m.remove(); mapRef.current = null; dagLayer.current.clearLayers(); msLayer.current.clearLayers(); sideLayer.current.clearLayers(); };
   }, [p.info.id]);
 
   useEffect(() => {
@@ -72,11 +76,34 @@ export default function MapViewer(p: Props) {
     });
     msLayer.current.clearLayers();
     p.measures.forEach((q) => {
-      const layer = q.kind === "poly" ? L.polygon(q.pts.map(toLL), { color: "#e11d48", weight: 2, fillOpacity: 0.2 }) : L.polyline(q.pts.map(toLL), { color: "#e11d48", weight: 3 });
-      layer.bindTooltip(q.label, { permanent: true, direction: "top", className: "ms-tip" });
+      const layer = q.kind === "poly" ? L.polygon(q.pts.map(toLL), { color: "#e11d48", weight: 2.5, fillOpacity: 0.2 }) : L.polyline(q.pts.map(toLL), { color: "#e11d48", weight: 3 });
+      layer.bindTooltip(q.label, { permanent: true, direction: "center", className: "ms-tip" });
+      if (q.kind === "poly") layer.on("click", () => cb.current.onPickMeasure?.(q.id));
       msLayer.current.addLayer(layer);
     });
-  }, [p.dags, p.measures, p.highlightId, p.editId, p.info.id]);
+    sideLayer.current.clearLayers();
+    if (p.selectedPts && p.selectedPts.length >= 3) {
+      const { edges, vertices } = analyzePolygon(p.selectedPts, p.ftPerPx);
+      edges.forEach((e) => {
+        const icon = L.divIcon({
+          className: "edge-label-wrap",
+          html: `<span class="edge-label">${lenCompact(e.ft)}</span>`,
+          iconSize: [0, 0],
+        });
+        L.marker(toLL(e.mid), { icon, interactive: false, zIndexOffset: 500 }).addTo(sideLayer.current);
+      });
+      if (!p.editId) {
+        vertices.forEach((v) => {
+          const icon = L.divIcon({
+            className: "vtx-label-wrap",
+            html: `<span class="vtx-label">${v.label}</span>`,
+            iconSize: [0, 0],
+          });
+          L.marker(toLL(v.pt), { icon, interactive: false, zIndexOffset: 600 }).addTo(sideLayer.current);
+        });
+      }
+    }
+  }, [p.dags, p.measures, p.highlightId, p.editId, p.info.id, p.selectedPts, p.ftPerPx]);
 
   useEffect(() => {
     const m = mapRef.current;

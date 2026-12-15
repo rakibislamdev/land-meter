@@ -17,4 +17,11 @@ export function areaRows(sqft: number): [string, string][] {
 }
 export const areaShort = (sqft: number) => `${f(sqft / SQFT.decimal, 2)} শতাংশ · ${f(sqft)} sq ft`;
 export const lenShort = (ft: number) => `${f(ft, 1)} ft · ${f(ft * 0.3048, 1)} m · ${f(ft / 66, 2)} chain`;
+export const lenCompact = (ft: number) => `${f(ft, 1)} ft`;
+export function lenFeetInch(ft: number): string {
+  const totalIn = Math.round(ft * 12);
+  const wholeFt = Math.floor(totalIn / 12);
+  const remIn = totalIn % 12;
+  return `${wholeFt}'-${remIn}"`;
+}
 export const UNIT_FT: Record<string, number> = { ft: 1, m: 3.280839895, chain: 66 };
